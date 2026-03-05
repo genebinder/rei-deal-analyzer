@@ -1,0 +1,1394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="REI Analyzer">
+<meta name="theme-color" content="#0f172a">
+<title>REI Deal Analyzer</title>
+<style>
+:root {
+  --blue:#1e40af; --blue-lt:#eff6ff; --blue-dk:#1e3a8a;
+  --green:#059669; --green-lt:#f0fdf4; --green-dk:#065f46;
+  --red:#dc2626; --red-lt:#fef2f2;
+  --amber:#d97706; --amber-lt:#fffbeb;
+  --purple:#7c3aed; --purple-lt:#f5f3ff;
+  --card:#fff; --bg:#eef2f7; --border:#cbd5e1;
+  --text:#0f172a; --muted:#475569; --r:14px;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+/* ── Header ─────────────────────────────────────────────────────────── */
+.page-hdr {
+  background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 40%, #2563eb 100%);
+  color: #fff; padding: 34px 20px 28px; text-align: center;
+}
+.page-hdr h1 { font-size: 2.1rem; font-weight: 900; letter-spacing: -.03em; }
+.page-hdr p { opacity: .8; font-size: .9rem; margin-top: 6px; }
+.tag-row { display: flex; justify-content: center; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+.tag { padding: 4px 13px; border-radius: 99px; font-size: .7rem; font-weight: 700;
+  background: rgba(255,255,255,.18); border: 1px solid rgba(255,255,255,.3); color: #fff; }
+.hdr-btn { margin-top: 16px; padding: 10px 24px; background: #2563eb;
+  border: 2px solid rgba(255,255,255,.4); color: #fff; border-radius: 10px;
+  font-size: .85rem; font-weight: 800; cursor: pointer; transition: background .15s; }
+.hdr-btn:hover { background: #3b82f6; }
+
+/* ── Layout ─────────────────────────────────────────────────────────── */
+.layout {
+  display: grid; grid-template-columns: 1fr 370px;
+  gap: 18px; max-width: 1240px; margin: 0 auto; padding: 22px 16px 70px; align-items: start;
+}
+@media (max-width: 920px) { .layout { grid-template-columns: 1fr; } }
+.main-col { display: flex; flex-direction: column; gap: 14px; }
+.sidebar  { position: sticky; top: 18px; display: flex; flex-direction: column; gap: 14px; }
+@media (max-width: 920px) { .sidebar { position: static; } }
+
+/* ── Cards ──────────────────────────────────────────────────────────── */
+.card { background: var(--card); border: 1.5px solid var(--border); border-radius: var(--r); padding: 20px 22px;
+  box-shadow: 0 1px 4px rgba(15,23,42,.06); }
+.ctitle { font-size: .75rem; font-weight: 800; text-transform: uppercase; letter-spacing: .07em;
+  color: var(--blue); display: flex; align-items: center; gap: 9px;
+  padding-bottom: 13px; border-bottom: 2px solid var(--blue-lt); margin-bottom: 18px; }
+.ci { width: 28px; height: 28px; background: var(--blue-lt); border-radius: 7px;
+  display: flex; align-items: center; justify-content: center; font-size: 14px; flex-shrink: 0; }
+
+/* ── Collapsible sections ──────────────────────────────────────────── */
+.card[id^="sec-"] > .ctitle { cursor: pointer; user-select: none; }
+.card[id^="sec-"] > .ctitle::after {
+  content: '▾'; margin-left: auto; font-size: .8rem; color: var(--muted);
+  transition: transform .25s ease; display: inline-block;
+}
+.card.collapsed > .ctitle::after { transform: rotate(-90deg); }
+.card.collapsed > .ctitle { margin-bottom: 0; border-bottom: none; padding-bottom: 0; }
+.card.collapsed > *:not(.ctitle) { display: none; }
+
+/* ── Grid helpers ───────────────────────────────────────────────────── */
+.g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.g3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+.mt  { margin-top: 13px; }
+.mt8 { margin-top: 8px; }
+.span2 { grid-column: span 2; }
+@media (max-width: 540px) { .g2, .g3 { grid-template-columns: 1fr 1fr; } }
+
+/* ── Form elements ──────────────────────────────────────────────────── */
+.fg { display: flex; flex-direction: column; gap: 4px; }
+label { font-size: .73rem; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; color: var(--text); }
+input[type=text], input[type=number], select {
+  padding: 10px 12px; border: 2px solid var(--border); border-radius: 9px;
+  font-size: .93rem; font-weight: 600; color: var(--text); background: #f8fafc; width: 100%;
+  transition: border-color .15s, background .15s, box-shadow .15s;
+}
+input:focus, select:focus { outline: none; border-color: var(--blue); background: #fff; box-shadow: 0 0 0 3px rgba(30,64,175,.1); }
+.pfx { position: relative; }
+.pfx .sym-l { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--blue); font-size: .9rem; font-weight: 700; pointer-events: none; }
+.pfx .sym-r { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); color: var(--blue); font-size: .88rem; font-weight: 700; pointer-events: none; }
+.pfx.lsym input { padding-left: 20px; }
+.pfx.rsym input { padding-right: 26px; }
+.hint { font-size: .7rem; color: #64748b; margin-top: 3px; line-height: 1.45; font-weight: 500; }
+
+/* ── Toggle pills ───────────────────────────────────────────────────── */
+.tog-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 7px; }
+.tog { padding: 7px 16px; border: 2px solid var(--border); border-radius: 9px;
+  font-size: .8rem; font-weight: 800; cursor: pointer; background: #f8fafc; color: var(--muted);
+  transition: all .15s; }
+.tog.on { background: var(--blue); border-color: var(--blue); color: #fff; box-shadow: 0 2px 8px rgba(30,64,175,.25); }
+
+/* ── Rehab line items ───────────────────────────────────────────────── */
+.rh-list { display: flex; flex-direction: column; gap: 7px; }
+.rh-line { display: grid; grid-template-columns: 1fr 140px 32px; gap: 7px; align-items: center; }
+.rh-line input { font-size: .88rem; }
+.rm-btn { width: 34px; height: 34px; border: 2px solid #fca5a5; background: #fff5f5;
+  color: var(--red); border-radius: 8px; cursor: pointer; font-size: 1.15rem; font-weight: 700;
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: all .15s; }
+.rm-btn:hover { background: #fee2e2; border-color: var(--red); }
+.add-btn { padding: 8px 16px; background: var(--blue-lt); border: 2px solid #93c5fd;
+  color: var(--blue); border-radius: 9px; font-size: .82rem; font-weight: 800;
+  cursor: pointer; margin-top: 12px; transition: all .15s; }
+.add-btn:hover { background: #dbeafe; border-color: var(--blue); }
+
+/* ── Subsection collapsible ─────────────────────────────────────────── */
+.sub-tog { width: 100%; text-align: left; background: none; border: none; cursor: pointer;
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 8px 0 6px; font-size: .79rem; color: var(--blue); font-weight: 700; }
+.sub-tog .arr { transition: transform .2s; font-size: .65rem; }
+.sub-tog.open .arr { transform: rotate(180deg); }
+.sub-body { display: flex; flex-direction: column; gap: 12px; }
+.sub-body.hidden { display: none; }
+
+/* ── Checkbox row ───────────────────────────────────────────────────── */
+.chk-row { display: flex; align-items: center; gap: 8px; font-size: .86rem; font-weight: 600; cursor: pointer; padding: 5px 0; color: var(--text); }
+.chk-row input[type=checkbox] { width: 18px; height: 18px; cursor: pointer; accent-color: var(--blue); }
+
+/* ══════════════════════════════════════════════════════════════════════
+   SIDEBAR STYLES
+   ══════════════════════════════════════════════════════════════════════ */
+/* Cost breakdown rows */
+.sb-row { display: flex; justify-content: space-between; align-items: baseline;
+  padding: 7px 0; font-size: .9rem; border-bottom: 1px solid #e8ecf1; }
+.sb-row:last-child { border-bottom: none; }
+.sb-row .l { color: var(--muted); font-size: .82rem; font-weight: 500; }
+.sb-row .r { font-weight: 800; font-variant-numeric: tabular-nums; color: var(--text); }
+.sb-row.total { border-top: 2.5px solid var(--blue); border-bottom: none; padding-top: 11px; margin-top: 4px; }
+.sb-row.total .l { color: var(--text); font-weight: 800; font-size: .87rem; }
+.sb-row.total .r { font-size: 1.05rem; color: var(--blue-dk); }
+
+/* Profit box */
+.profit-box { border-radius: 12px; padding: 16px 18px; margin-top: 12px; }
+.profit-box.pos { background: #dcfce7; border: 2px solid #4ade80; }
+.profit-box.neg { background: #fee2e2; border: 2px solid #f87171; }
+.profit-box.brk { background: #fef9c3; border: 2px solid #facc15; }
+.pbox-lbl { font-size: .7rem; font-weight: 800; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); }
+.pbox-val { font-size: 1.9rem; font-weight: 900; font-variant-numeric: tabular-nums; margin-top: 4px; }
+.pbox-val.pos { color: var(--green); }
+.pbox-val.neg { color: var(--red); }
+.pbox-val.brk { color: var(--amber); }
+.pbox-meta { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 9px; }
+.pm { font-size: .76rem; font-weight: 800; padding: 4px 10px; border-radius: 6px; background: rgba(0,0,0,.08); color: var(--text); }
+
+/* Deal score */
+.score-box { display: flex; align-items: center; gap: 10px; padding: 11px 14px;
+  border-radius: 10px; margin-top: 12px; border-width: 2px; }
+.score-box.excellent { background: #dcfce7; border: 1px solid #86efac; }
+.score-box.good      { background: #d1fae5; border: 1px solid #6ee7b7; }
+.score-box.ok        { background: #fef9c3; border: 1px solid #fde047; }
+.score-box.thin      { background: #fed7aa; border: 1px solid #fdba74; }
+.score-box.bad       { background: #fee2e2; border: 1px solid #fca5a5; }
+.score-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+.score-box.excellent .score-dot { background: #16a34a; }
+.score-box.good .score-dot      { background: #059669; }
+.score-box.ok   .score-dot      { background: #ca8a04; }
+.score-box.thin .score-dot      { background: #ea580c; }
+.score-box.bad  .score-dot      { background: #dc2626; }
+.score-text { font-size: .82rem; font-weight: 800; }
+.score-box.excellent .score-text { color: #15803d; }
+.score-box.good .score-text      { color: #065f46; }
+.score-box.ok   .score-text      { color: #854d0e; }
+.score-box.thin .score-text      { color: #9a3412; }
+.score-box.bad  .score-text      { color: #991b1b; }
+
+/* Rules boxes */
+.rule-box { border-radius: 10px; padding: 12px 14px; margin-top: 12px; }
+.rule-box.amber { background: #fef9c3; border: 2px solid #facc15; }
+.rule-box.green { background: #dcfce7; border: 2px solid #4ade80; }
+.rule-box .rl { font-size: .72rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 5px; }
+.rule-box.amber .rl { color: #854d0e; }
+.rule-box.green .rl { color: #166534; }
+.rule-box .rv { font-size: .95rem; font-weight: 900; }
+.rule-box.amber .rv { color: #854d0e; }
+.rule-box.green .rv { color: #166534; }
+
+/* Seller finance card */
+.sf-card { background: linear-gradient(135deg, #f5f3ff, #ede9fe); border: 2px solid #a78bfa; }
+.sf-card .ctitle { color: #5b21b6; border-color: #c4b5fd; }
+.sf-hero { text-align: center; padding: 14px 0 10px; }
+.sf-hero .shval { font-size: 1.85rem; font-weight: 900; color: #5b21b6; font-variant-numeric: tabular-nums; }
+.sf-hero .shlbl { font-size: .72rem; color: #7c3aed; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; margin-top: 2px; }
+.sf-row { display: flex; justify-content: space-between; align-items: baseline;
+  padding: 6px 0; font-size: .87rem; border-bottom: 1px solid #ddd6fe; }
+.sf-row:last-child { border-bottom: none; }
+.sf-row .l { color: #5b21b6; font-size: .8rem; font-weight: 500; }
+.sf-row .r { font-weight: 800; color: #4c1d95; font-variant-numeric: tabular-nums; }
+.sf-vs { background: rgba(139,92,246,.12); border-radius: 10px; padding: 11px 13px; margin-top: 12px; font-size: .82rem; }
+.sf-vs .svl { font-size: .7rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: #5b21b6; margin-bottom: 5px; }
+
+/* Long-term financing card */
+.lt-card { background: linear-gradient(135deg, #eff6ff, #dbeafe); border: 2px solid #60a5fa; }
+.lt-card .ctitle { color: #1e40af; border-color: #93c5fd; }
+.lt-card .sb-row .l { color: #1e40af; font-weight: 500; }
+.lt-card .sb-row .r { color: #1e3a8a; font-weight: 800; }
+/* ── Smooth scrolling ──────────────────────────────────────────────── */
+html { scroll-behavior: smooth; }
+
+/* ── Floating mobile results bar ──────────────────────────────────── */
+.mobile-results-bar {
+  display: none; position: fixed; bottom: 0; left: 0; right: 0; z-index: 1000;
+  background: linear-gradient(135deg, #0f172a, #1e3a8a);
+  box-shadow: 0 -2px 16px rgba(15,23,42,.3); border-top: 1px solid rgba(255,255,255,.15);
+}
+@media (max-width: 920px) {
+  .mobile-results-bar { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; }
+  .mobile-results-bar.hidden { display: none; }
+}
+.mrb-profit { display: flex; flex-direction: column; gap: 1px; }
+.mrb-label { font-size: .62rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: rgba(255,255,255,.6); }
+.mrb-value { font-size: 1.15rem; font-weight: 900; font-variant-numeric: tabular-nums; color: #4ade80; }
+.mrb-value.neg { color: #f87171; }
+.mrb-btn { padding: 10px 20px; background: #2563eb; color: #fff; border: none;
+  border-radius: 9px; font-size: .84rem; font-weight: 800; cursor: pointer; white-space: nowrap; }
+.mrb-btn:active { background: #3b82f6; }
+@supports (padding-bottom: env(safe-area-inset-bottom)) {
+  .mobile-results-bar { padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
+}
+
+/* ══════════════════════════════════════════════════════════════════════
+   MOBILE — iPhone (max-width: 480px)
+   ══════════════════════════════════════════════════════════════════════ */
+@media (max-width: 480px) {
+  /* Prevent iOS zoom on input focus (iOS zooms if font < 16px) */
+  input[type=text], input[type=number], select { font-size: 16px; }
+  .rh-line input { font-size: 16px; }
+
+  /* Header compact */
+  .page-hdr { padding: 20px 14px 18px; }
+  .page-hdr h1 { font-size: 1.55rem; }
+  .page-hdr p { font-size: .82rem; margin-top: 4px; }
+  .tag-row { gap: 4px; margin-top: 8px; }
+  .tag { padding: 3px 9px; font-size: .63rem; }
+  .hdr-btn { margin-top: 12px; padding: 9px 20px; font-size: .82rem; }
+
+  /* Layout padding */
+  .layout { padding: 12px 8px 100px; gap: 12px; }
+  .main-col { gap: 10px; }
+  .sidebar { gap: 10px; }
+
+  /* Card padding */
+  .card { padding: 14px 13px; }
+  .ctitle { font-size: .72rem; gap: 7px; padding-bottom: 10px; margin-bottom: 14px; }
+
+  /* Grids → single column */
+  .g2, .g3 { grid-template-columns: 1fr; gap: 10px; }
+  .span2 { grid-column: span 1; }
+
+  /* Form elements */
+  label { font-size: .75rem; }
+  .hint { font-size: .72rem; }
+  input[type=text], input[type=number], select { padding: 11px 12px; }
+
+  /* Toggle pills: bigger touch targets */
+  .tog { padding: 10px 18px; font-size: .84rem; }
+  .tog-row { gap: 8px; }
+
+  /* Rehab line items: 2-row layout */
+  .rh-line { grid-template-columns: 1fr 38px; gap: 5px; }
+  .rh-line > input[type=text] { grid-column: 1 / -1; }
+  .rh-line > .rm-btn { width: 38px; height: 38px; }
+
+  /* Sidebar rows tighter */
+  .sb-row { font-size: .84rem; padding: 6px 0; }
+  .sb-row .l { font-size: .78rem; }
+}
+
+/* ══════════════════════════════════════════════════════════════════════
+   PRINT / PDF EXPORT
+   ══════════════════════════════════════════════════════════════════════ */
+@media print {
+  /* Page setup */
+  @page { margin: 0.5in; size: letter; }
+  html, body { font-size: 11px; background: #fff; }
+
+  /* Force colors & backgrounds to print */
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; color-adjust: exact; }
+
+  /* Hide all interactive / non-essential elements */
+  .mobile-results-bar, .add-btn, .rm-btn, .no-print, .hdr-btn,
+  .tag-row, .hint { display: none !important; }
+
+  /* Hide ALL input sections — only show results */
+  .main-col { display: none !important; }
+
+  /* Keep header but compact */
+  .page-hdr { padding: 16px 16px 12px; }
+  .page-hdr h1 { font-size: 1.4rem; }
+  .page-hdr p { font-size: .76rem; margin-top: 3px; }
+
+  /* Print header with deal name + date */
+  .print-hdr {
+    display: block !important; text-align: center; padding: 10px 0 10px;
+    border-bottom: 2.5px solid #1e40af; margin-bottom: 10px;
+  }
+  .print-hdr h2 { font-size: 18px; font-weight: 900; color: #1e40af; margin: 0; }
+  .print-hdr p { font-size: 10px; color: #475569; margin: 3px 0 0; }
+
+  /* Print summary section (populated by JS) */
+  .print-summary {
+    display: block !important; margin-bottom: 14px;
+  }
+  .print-summary .ps-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px 20px;
+    padding: 12px 16px; background: #f8fafc; border: 1.5px solid #cbd5e1;
+    border-radius: 10px; font-size: 11px;
+  }
+  .print-summary .ps-item { display: flex; justify-content: space-between; padding: 3px 0; }
+  .print-summary .ps-label { color: #475569; font-weight: 600; }
+  .print-summary .ps-val { font-weight: 800; color: #0f172a; }
+
+  /* Single-column layout for sidebar results */
+  .layout { display: block !important; padding: 10px 0 0; max-width: 100%; }
+  .sidebar { display: block !important; position: static !important; margin-top: 0; }
+
+  /* Cards: full visual styling, no page splits */
+  .card {
+    break-inside: avoid; page-break-inside: avoid;
+    margin-bottom: 14px; padding: 16px 18px;
+  }
+
+  /* Collapsed sections: hide in print */
+  .card.collapsed { display: none !important; }
+
+  /* Hidden sidebar elements stay hidden */
+  .sidebar [data-sec][style*="display: none"] { display: none !important; }
+  .sidebar [data-sec] { break-inside: avoid; page-break-inside: avoid; }
+}
+
+/* Print header hidden on screen */
+.print-hdr { display: none; }
+</style>
+</head>
+<body>
+
+<!-- ══ HEADER ══════════════════════════════════════════════════════════════ -->
+<div class="page-hdr">
+  <h1>REI Deal Analyzer</h1>
+  <p>Full cost breakdown including every cost most investors miss</p>
+  <div class="tag-row">
+    <span class="tag">Purchase + Rehab</span>
+    <span class="tag">Carry Costs</span>
+    <span class="tag">Both-Side Closing Costs</span>
+    <span class="tag">Financing Costs</span>
+    <span class="tag">Seller Financing</span>
+    <span class="tag">Long-Term Refi</span>
+    <span class="tag">70% Rule</span>
+  </div>
+  <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+    <button class="hdr-btn" onclick="downloadApp()">⬇ Download this app</button>
+    <button class="hdr-btn" onclick="exportPDF()" style="background:#059669;border-color:rgba(255,255,255,.4)">📄 Export PDF</button>
+  </div>
+</div>
+
+<!-- Print-only header (shows deal name when printing) -->
+<div class="print-hdr">
+  <h2 id="printTitle">REI Deal Analyzer</h2>
+  <p id="printDate"></p>
+</div>
+<!-- Print-only deal summary (key inputs at a glance) -->
+<div class="print-summary" style="display:none" id="printSummary"></div>
+
+<!-- ══ LAYOUT ══════════════════════════════════════════════════════════════ -->
+<div class="layout">
+
+<!-- ════════════════════════════════════════════════════════════════════════
+     MAIN COLUMN — INPUTS
+     ════════════════════════════════════════════════════════════════════════ -->
+<div class="main-col">
+
+<!-- Deal Overview ──────────────────────────────────────────────────────── -->
+<div class="card">
+  <div class="ctitle"><div class="ci">🏚</div> Deal Overview</div>
+  <div class="g2">
+    <div class="fg span2">
+      <label>Deal Name / Address (optional)</label>
+      <input type="text" id="dealName" placeholder="e.g. 123 Main St — Fixer Upper" oninput="calc()">
+    </div>
+    <div class="fg">
+      <label>Purchase Price</label>
+      <div class="pfx lsym"><span class="sym-l">$</span><input type="number" id="purchase" value="100000" min="0" oninput="calc()"></div>
+    </div>
+    <div class="fg">
+      <label>After Repair Value (ARV)</label>
+      <div class="pfx lsym"><span class="sym-l">$</span><input type="number" id="arv" value="250000" min="0" oninput="calc()"></div>
+    </div>
+    <div class="fg">
+      <label>Property Type</label>
+      <select id="propType" onchange="calc()">
+        <option value="sfr">Single Family (SFR)</option>
+        <option value="duplex">Duplex</option>
+        <option value="triplex">Triplex / Quadplex</option>
+        <option value="condo">Condo / Townhouse</option>
+        <option value="mfr">Multi-Family 5+</option>
+        <option value="land">Land / Lot</option>
+      </select>
+    </div>
+    <div class="fg">
+      <label>Holding Period (months)</label>
+      <input type="number" id="holdMonths" value="3" min="1" max="60" oninput="calc()">
+      <div class="hint">Rehab time + listing/marketing period combined</div>
+    </div>
+  </div>
+</div>
+
+<!-- Financing ──────────────────────────────────────────────────────────── -->
+<div class="card" id="sec-fin">
+  <div class="ctitle" onclick="toggleSection(this.parentElement)"><div class="ci">🏦</div> Financing</div>
+  <div class="fg">
+    <label>How are you funding this deal?</label>
+    <div class="tog-row" id="loanTogg">
+      <button class="tog" onclick="setLoan('cash',this)">All Cash</button>
+      <button class="tog on" onclick="setLoan('hml',this)">Hard Money</button>
+      <button class="tog" onclick="setLoan('private',this)">Private Money</button>
+      <button class="tog" onclick="setLoan('conv',this)">Conventional</button>
+    </div>
+  </div>
+  <div id="loanFields" class="sub-body hidden" style="margin-top:15px">
+    <div class="g3">
+      <div class="fg">
+        <label>Loan-to-Cost % (LTC)</label>
+        <div class="pfx rsym"><input type="number" id="ltc" value="70" min="0" max="100" oninput="calc()"><span class="sym-r">%</span></div>
+        <div class="hint">Lender funds this % of purchase+rehab</div>
+      </div>
+      <div class="fg">
+        <label>Interest Rate (annual)</label>
+        <div class="pfx rsym"><input type="number" id="loanRate" value="12" min="0" max="30" step=".25" oninput="calc()"><span class="sym-r">%</span></div>
+      </div>
+      <div class="fg">
+        <label>Origination Points</label>
+        <div class="pfx rsym"><input type="number" id="loanPoints" value="2" min="0" max="10" step=".25" oninput="calc()"><span class="sym-r">pts</span></div>
+        <div class="hint">1 pt = 1% of loan amount</div>
+      </div>
+    </div>
+    <div class="hint" style="padding:8px 12px;background:#eff6ff;border-radius:7px;border:1px solid #bfdbfe">
+      Loan amount = LTC% × (Purchase + Rehab). You pay origination points upfront + interest accrues each month of the hold.
+    </div>
+  </div>
+</div>
+
+<!-- Rehab Budget ────────────────────────────────────────────────────────── -->
+<div class="card" id="sec-rehab">
+  <div class="ctitle" onclick="toggleSection(this.parentElement)"><div class="ci">🔨</div> Rehab Budget — Line Items</div>
+  <div class="rh-list" id="rhList"></div>
+  <button class="add-btn" onclick="addRhLine()">+ Add Line Item</button>
+  <div style="margin-top:10px;padding:8px 12px;background:#f8fafc;border-radius:8px;border:1px solid var(--border);font-size:.85rem">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+      <span style="color:var(--muted);font-weight:600">Contingency</span>
+      <div style="display:flex;align-items:center;gap:6px">
+        <div class="pfx rsym" style="width:80px"><input type="number" id="rhContPct" value="20" min="0" max="50" step="1" oninput="rhTot()" style="padding:5px 24px 5px 8px;font-size:.82rem"><span class="sym-r" style="font-size:.78rem">%</span></div>
+        <strong id="rhContLbl" style="min-width:70px;text-align:right">$0</strong>
+      </div>
+    </div>
+    <div style="display:flex;justify-content:space-between">
+      <span style="color:var(--muted);font-weight:600">Total Rehab Budget</span>
+      <strong id="rhTotLbl">$0</strong>
+    </div>
+  </div>
+</div>
+
+<!-- Acquisition Closing Costs ──────────────────────────────────────────── -->
+<div class="card" id="sec-acq">
+  <div class="ctitle" onclick="toggleSection(this.parentElement)"><div class="ci">📋</div> Acquisition Closing Costs <span style="font-weight:400;margin-left:4px">(when you BUY)</span></div>
+  <div class="hint" style="margin-bottom:12px;padding:8px 11px;background:#fffbeb;border:1px solid #fde047;border-radius:7px;color:#92400e;font-size:.74rem">
+    ⚠ Often forgotten: title insurance, recording taxes, and due diligence fees add up fast — pre-fill accurate numbers for your market.
+  </div>
+  <div class="g2">
+    <div class="fg">
+      <label>Title Insurance (buyer side)</label>
+      <div class="pfx lsym"><span class="sym-l">$</span><input type="number" id="acTitle" value="800" min="0" oninput="calc()"></div>
+    </div>
+    <div class="fg">
+      <label>Escrow / Settlement / Attorney</label>
+      <div class="pfx lsym"><span class="sym-l">$</span><input type="number" id="acEscrow" value="1000" min="0" oninput="calc()"></div>
+    </div>
+    <div class="fg">
+      <label>Recording Fees</label>
+      <div class="pfx lsym"><span class="sym-l">$</span><input type="number" id="acRecord" value="150" min="0" oninput="calc()"></div>
+    </div>
+    <div class="fg">
+      <label>Permit Fees (if pulled at buy)</label>
+      <div class="pfx lsym"><span class="sym-l">$</span><input type="number" id="acPermit" value="0" min="0" oninput="calc()"></div>
+    </div>
+    <div class="fg">
+      <label>Misc (courier, notary, wire)</label>
+      <div class="pfx lsym"><span class="sym-l">$</span><input type="number" id="acMisc" value="200" min="0" oninput="calc()"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Carry / Hold Costs ─────────────────────────────────────────────────── -->
+<div class="card" id="sec-carry">
+  <div class="ctitle" onclick="toggleSection(this.parentElement)"><div class="ci">📅</div> Carry / Hold Costs <span style="font-weight:400;margin-left:4px">(monthly × hold period)</span></div>
+  <div class="hint" style="margin-bottom:12px;padding:8px 11px;background:#fffbeb;border:1px solid #fde047;border-radius:7px;color:#92400e;font-size:.74rem">
+    ⚠ The #1 rookie mistake — every month you hold the property, these costs eat into your profit whether you're swinging a hammer or not.
+  </div>
+  <div class="g2">
+    <div class="fg">
+      <label>Annual Property Taxes</label>
+      <div class="pfx lsym"><span class="sym-l">$</span><input type="number" id="cTax" value="3000" min="0" oninput="calc()"></div>
+      <div class="hint">Pro-rated to monthly automatically</div>
+    </div>
+    <div class="fg">
+      <label>Insurance (per month)</label>
+      <div class="pfx lsym"><span class="sym-l">$</span><input type="number" id="cIns" value="120" min="0" oninput="calc()"></div>
+      <div class="hint">Vacant property policy, not homeowner's</div>
+    </div>
+    <div class="fg">
+      <label>Electric (per month)</label>
+      <div class="pfx lsym"><span class="sym-l">$</span><input type="number" id="cElec" value="100" min="0" oninput="calc()"></div>
+    </div>
+    <div class="fg">
+      <label>Gas / Heat (per month)</label>
+      <div class="pfx lsym"><span class="sym-l">$</span><input type="number" id="cGas" value="55" min="0" oninput="calc()"></div>
+    </div>
+    <div class="fg">
+      <label>Water / Sewer (per month)</label>
+      <div class="pfx lsym"><span class="sym-l">$</span><input type="number" id="cWater" value="50" min="0" oninput="calc()"></div>
+    </div>
+    <div class="fg">
+      <label>Yard Maintenance (mo.)</label>
+      <div class="pfx lsym"><span class="sym-l">$</span><input type="number" id="cLawn" value="100" min="0" oninput="calc()"></div>
+    </div>
+    <div class="fg">
+      <label>Security / Monitoring (mo.)</label>
+      <div class="pfx lsym"><span class="sym-l">$</span><input type="number" id="cSec" value="30" min="0" oninput="calc()"></div>
+      <div class="hint">Vandalism/theft risk on vacant properties</div>
+    </div>
+    <div class="fg">
+      <label>HOA Dues (per month)</label>
+      <div class="pfx lsym"><span class="sym-l">$</span><input type="number" id="cHoa" value="0" min="0" oninput="calc()"></div>
+    </div>
+    <div class="fg">
+      <label>Property Mgmt (per month)</label>
+      <div class="pfx lsym"><span class="sym-l">$</span><input type="number" id="cMgmt" value="0" min="0" oninput="calc()"></div>
+    </div>
+    <div class="fg">
+      <label>Other Monthly Expenses</label>
+      <div class="pfx lsym"><span class="sym-l">$</span><input type="number" id="cOther" value="0" min="0" oninput="calc()"></div>
+    </div>
+  </div>
+  <div style="margin-top:12px;padding:10px 13px;background:#f8fafc;border-radius:8px;border:1px solid var(--border)">
+    <div style="display:flex;justify-content:space-between;font-size:.84rem">
+      <span style="color:var(--muted)">Monthly carry subtotal</span>
+      <strong id="cMonthLbl">$0 / mo</strong>
+    </div>
+    <div style="display:flex;justify-content:space-between;font-size:.84rem;margin-top:5px">
+      <span style="color:var(--muted)">× <span id="cHoldLbl">6</span> months hold</span>
+      <strong id="cTotLbl" style="color:var(--red)">$0 total</strong>
+    </div>
+  </div>
+</div>
+
+<!-- Disposition / Selling Costs ────────────────────────────────────────── -->
+<div class="card" id="sec-disp">
+  <div class="ctitle" onclick="toggleSection(this.parentElement)"><div class="ci">🏷</div> Disposition / Selling Costs <span style="font-weight:400;margin-left:4px">(when you SELL)</span></div>
+  <div class="hint" style="margin-bottom:12px;padding:8px 11px;background:#fffbeb;border:1px solid #fde047;border-radius:7px;color:#92400e;font-size:.74rem">
+    ⚠ The biggest surprise: commissions + both-side title/closing costs + staging + inspection credits often total 8–12% of sale price.
+  </div>
+  <div class="g2">
+    <div class="fg">
+      <label>Listing Agent Commission</label>
+      <div class="pfx rsym"><input type="number" id="dListComm" value="3" min="0" max="10" step=".25" oninput="calc()"><span class="sym-r">%</span></div>
+      <div class="hint">% of ARV/sale price</div>
+    </div>
+    <div class="fg">
+      <label>Buyer's Agent Commission</label>
+      <div class="pfx rsym"><input type="number" id="dBuyComm" value="2.5" min="0" max="10" step=".25" oninput="calc()"><span class="sym-r">%</span></div>
+      <div class="hint">% of ARV/sale price — still common</div>
+    </div>
+    <div class="fg">
+      <label>Seller's Title / Escrow Fees</label>
+      <div class="pfx lsym"><span class="sym-l">$</span><input type="number" id="dTitle" value="1200" min="0" oninput="calc()"></div>
+      <div class="hint">Title insurance + closing/settlement fee</div>
+    </div>
+    <div class="fg">
+      <label>Staging</label>
+      <div class="pfx lsym"><span class="sym-l">$</span><input type="number" id="dStaging" value="0" min="0" oninput="calc()"></div>
+      <div class="hint">Furniture rental + setup — sells faster</div>
+    </div>
+    <div class="fg">
+      <label>Photography / 3D Tour / Marketing</label>
+      <div class="pfx lsym"><span class="sym-l">$</span><input type="number" id="dPhoto" value="200" min="0" oninput="calc()"></div>
+    </div>
+    <div class="fg">
+      <label>Seller Concessions to Buyer</label>
+      <div class="pfx rsym"><input type="number" id="dConcessPct" value="0" min="0" max="10" step=".25" oninput="calc()"><span class="sym-r">%</span></div>
+      <div class="hint">% of sale price — closing cost credits, rate buydowns</div>
+    </div>
+    <div class="fg">
+      <label>Seller Repairs</label>
+      <div class="pfx rsym"><input type="number" id="dRepairsPct" value="3" min="0" max="20" step=".25" oninput="calc()"><span class="sym-r">%</span></div>
+      <div class="hint">% of sale price — post-inspection or negotiated repairs</div>
+    </div>
+    <div class="fg">
+      <label>Home Warranty (seller-provided)</label>
+      <div class="pfx lsym"><span class="sym-l">$</span><input type="number" id="dWarranty" value="500" min="0" oninput="calc()"></div>
+    </div>
+    <div class="fg">
+      <label>Professional Deep Clean</label>
+      <div class="pfx lsym"><span class="sym-l">$</span><input type="number" id="dClean" value="400" min="0" oninput="calc()"></div>
+    </div>
+    <div class="fg">
+      <label>Misc / Prorated Items</label>
+      <div class="pfx lsym"><span class="sym-l">$</span><input type="number" id="dMisc" value="0" min="0" oninput="calc()"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Seller Financing Section ────────────────────────────────────────────── -->
+<div class="card" id="sec-sf">
+  <div class="ctitle" onclick="toggleSection(this.parentElement)"><div class="ci" style="background:#ede9fe">💰</div> Seller Financing Terms <span style="font-weight:400;font-size:.8em;margin-left:6px;text-transform:none;letter-spacing:0">(if selling on a note)</span></div>
+  <div class="hint" style="margin-bottom:14px;padding:8px 11px;background:#f5f3ff;border:1px solid #ddd6fe;border-radius:7px;color:#5b21b6;font-size:.74rem">
+    💡 Seller financing lets you collect more total money over time — the buyer pays you a monthly note instead of getting a bank loan. You act as the bank and earn interest.
+  </div>
+  <div class="g2">
+    <div class="fg">
+      <label>Sale Price (leave blank = ARV)</label>
+      <div class="pfx lsym"><span class="sym-l">$</span><input type="number" id="sfPrice" placeholder="Use ARV" min="0" oninput="calc()"></div>
+    </div>
+    <div class="fg">
+      <label>Down Payment from Buyer</label>
+      <div class="pfx lsym"><span class="sym-l">$</span><input type="number" id="sfDown" value="7000" min="0" oninput="calc()"></div>
+    </div>
+    <div class="fg">
+      <label>Note Interest Rate (annual)</label>
+      <div class="pfx rsym"><input type="number" id="sfRate" value="10" min="0" max="30" step=".25" oninput="calc()"><span class="sym-r">%</span></div>
+      <div class="hint">What you charge the buyer on the note</div>
+    </div>
+    <div class="fg">
+      <label>Amortization Term (years)</label>
+      <input type="number" id="sfTerm" value="30" min="1" max="50" oninput="calc()">
+      <div class="hint">How long buyer's payment is calculated over</div>
+    </div>
+    <div class="fg">
+      <label>Balloon Payment Due (years, 0=none)</label>
+      <input type="number" id="sfBalloon" value="1" min="0" max="50" oninput="calc()">
+      <div class="hint">0 = full amortization, no balloon</div>
+    </div>
+    <div class="fg">
+      <label>Marketing Fee</label>
+      <div class="pfx lsym"><span class="sym-l">$</span><input type="number" id="sfAgent" value="3000" min="0" oninput="calc()"></div>
+      <div class="hint">Advertising, signage, listing costs for seller-financed sale</div>
+    </div>
+  </div>
+  <div style="margin-top:14px;border-top:1px solid #ddd6fe;padding-top:14px">
+    <div style="font-size:.72rem;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:#5b21b6;margin-bottom:12px">Buyer Pass-Through Costs (monthly)</div>
+    <div class="hint" style="margin-bottom:12px;padding:8px 11px;background:#f5f3ff;border:1px solid #ddd6fe;border-radius:7px;color:#5b21b6;font-size:.74rem">
+      These costs are passed through to the buyer on top of the note payment. You collect and pay taxes &amp; insurance; the escrow fee covers your admin cost.
+    </div>
+    <div class="g2">
+      <div class="fg">
+        <label>Escrow Fee (mo.)</label>
+        <div class="pfx lsym"><span class="sym-l">$</span><input type="number" id="sfEscPT" value="25" min="0" oninput="calc()"></div>
+        <div class="hint">Your admin fee for managing escrow</div>
+      </div>
+    </div>
+    <div class="hint" style="margin-top:8px;padding:7px 10px;background:#ede9fe;border-radius:6px;color:#5b21b6">
+      Taxes &amp; insurance are pulled from the Carry / Hold Costs section above.
+    </div>
+  </div>
+  <div class="mt">
+    <label class="chk-row">
+      <input type="checkbox" id="sfCarry" checked onchange="calc()">
+      Include carry costs in seller financing cost basis
+    </label>
+    <label class="chk-row" style="margin-top:5px">
+      <input type="checkbox" id="sfTitle" checked onchange="calc()">
+      Include title / closing costs when creating the note
+    </label>
+  </div>
+</div>
+
+<!-- Long-Term Financing ──────────────────────────────────────────────── -->
+<div class="card" id="sec-lt">
+  <div class="ctitle" onclick="toggleSection(this.parentElement)"><div class="ci" style="background:#dbeafe">🏠</div> Long-Term Financing <span style="font-weight:400;font-size:.8em;margin-left:6px;text-transform:none;letter-spacing:0">(refinance &amp; hold)</span></div>
+  <div class="hint" style="margin-bottom:14px;padding:8px 11px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:7px;color:#1e40af;font-size:.74rem">
+    Calculate monthly payments if you refinance into a long-term loan to hold as a rental instead of flipping.
+  </div>
+  <div class="g2">
+    <div class="fg">
+      <label>Loan Based On</label>
+      <select id="ltBase" onchange="toggleLtCustom();calc()">
+        <option value="arv">After Repair Value (ARV)</option>
+        <option value="purchase">Purchase Price</option>
+        <option value="custom">Custom Amount</option>
+      </select>
+    </div>
+    <div class="fg" id="ltCustomWrap" style="display:none">
+      <label>Custom Loan Base Amount</label>
+      <div class="pfx lsym"><span class="sym-l">$</span><input type="number" id="ltCustom" value="0" min="0" oninput="calc()"></div>
+    </div>
+    <div class="fg">
+      <label>Loan-to-Value (LTV)</label>
+      <div class="pfx rsym"><input type="number" id="ltLtv" value="75" min="0" max="100" oninput="calc()"><span class="sym-r">%</span></div>
+      <div class="hint">Lender typically caps at 75–80% of appraised value</div>
+    </div>
+    <div class="fg">
+      <label>Interest Rate (annual)</label>
+      <div class="pfx rsym"><input type="number" id="ltRate" value="7" min="0" max="30" step=".125" oninput="calc()"><span class="sym-r">%</span></div>
+    </div>
+    <div class="fg">
+      <label>Loan Term (years)</label>
+      <input type="number" id="ltTerm" value="30" min="1" max="50" oninput="calc()">
+    </div>
+    <div class="fg">
+      <label>Origination Points</label>
+      <div class="pfx rsym"><input type="number" id="ltPoints" value="2" min="0" max="10" step=".25" oninput="calc()"><span class="sym-r">pts</span></div>
+      <div class="hint">1 pt = 1% of loan amount</div>
+    </div>
+    <div class="fg">
+      <label>Other Refi Closing Costs</label>
+      <div class="pfx lsym"><span class="sym-l">$</span><input type="number" id="ltClosing" value="3000" min="0" oninput="calc()"></div>
+      <div class="hint">Appraisal, title, escrow, etc.</div>
+    </div>
+  </div>
+</div>
+
+</div><!-- end main-col -->
+
+<!-- ════════════════════════════════════════════════════════════════════════
+     SIDEBAR — LIVE SUMMARY
+     ════════════════════════════════════════════════════════════════════════ -->
+<div class="sidebar">
+
+<!-- Cost Breakdown ─────────────────────────────────────────────────────── -->
+<div class="card">
+  <div class="ctitle"><div class="ci">🧮</div> Full Cost Breakdown</div>
+  <div class="sb-row"><span class="l">Purchase Price</span><span class="r" id="s_purch">$0</span></div>
+  <div class="sb-row" data-sec="sec-acq"><span class="l">Acquisition Closing Costs</span><span class="r" id="s_acq">$0</span></div>
+  <div class="sb-row" data-sec="sec-fin"><span class="l">Financing Costs (pts + interest)</span><span class="r" id="s_fin">$0</span></div>
+  <div class="sb-row" data-sec="sec-rehab"><span class="l">Rehab Budget</span><span class="r" id="s_reh">$0</span></div>
+  <div class="sb-row" data-sec="sec-carry"><span class="l">Carry / Hold Costs</span><span class="r" id="s_car">$0</span></div>
+  <div class="sb-row" data-sec="sec-disp"><span class="l">Disposition / Selling Costs</span><span class="r" id="s_dis">$0</span></div>
+  <div class="sb-row total"><span class="l">Total All-In Cost</span><span class="r" id="s_tot">$0</span></div>
+  <div class="sb-row" style="padding-top:8px"><span class="l">ARV (Sale Price)</span><span class="r" style="color:var(--green)" id="s_arv">$0</span></div>
+</div>
+
+<!-- Upfront / Out-of-Pocket ──────────────────────────────────────────── -->
+<div class="card">
+  <div class="ctitle"><div class="ci">💵</div> Upfront / Out-of-Pocket</div>
+  <div class="sb-row"><span class="l">Purchase Price</span><span class="r" id="s_up_purch">$0</span></div>
+  <div class="sb-row" data-sec="sec-rehab"><span class="l">Rehab Budget</span><span class="r" id="s_up_rehab">$0</span></div>
+  <div class="sb-row" data-sec="sec-fin" id="s_up_loanrow"><span class="l">Less: Loan Amount</span><span class="r" style="color:var(--green)" id="s_up_loan">$0</span></div>
+  <div class="sb-row" style="border-top:1.5px solid var(--border);padding-top:8px;margin-top:2px"><span class="l" style="font-weight:600">Cash Equity Needed</span><span class="r" id="s_up_equity">$0</span></div>
+  <div class="sb-row" data-sec="sec-fin" id="s_up_ptsrow"><span class="l">Origination Points</span><span class="r" id="s_up_pts">$0</span></div>
+  <div class="sb-row" data-sec="sec-acq"><span class="l">Acquisition Closing Costs</span><span class="r" id="s_up_acq">$0</span></div>
+  <div class="sb-row total"><span class="l">Total Upfront Cash</span><span class="r" id="s_up_total">$0</span></div>
+</div>
+
+<!-- Cash Sale Result ───────────────────────────────────────────────────── -->
+<div class="card">
+  <div class="ctitle"><div class="ci">💵</div> Cash Sale Result</div>
+  <div class="profit-box" id="profitBox">
+    <div class="pbox-lbl">Net Profit (Cash Sale)</div>
+    <div class="pbox-val" id="s_profit">$0</div>
+    <div class="pbox-meta">
+      <span class="pm" id="s_roi">ROI: 0%</span>
+      <span class="pm" id="s_aroi">Ann. ROI: 0%</span>
+      <span class="pm" id="s_margin">Margin: 0%</span>
+    </div>
+  </div>
+  <div class="score-box" id="scoreBox">
+    <div class="score-dot"></div>
+    <span class="score-text" id="scoreText">—</span>
+  </div>
+  <div class="rule-box amber" style="margin-top:12px">
+    <div class="rl">70% Rule — Max Allowable Offer</div>
+    <div class="rv" id="s_mao">MAO = $0</div>
+    <div class="hint" style="margin-top:3px;color:#92400e">= (ARV × 70%) − Rehab costs</div>
+  </div>
+  <div class="rule-box green" style="margin-top:8px">
+    <div class="rl">Break-Even Sale Price</div>
+    <div class="rv" id="s_beven">$0</div>
+    <div class="hint" style="margin-top:3px;color:#15803d">Minimum price to cover all costs including selling costs</div>
+  </div>
+</div>
+
+<!-- Seller Financing Result ────────────────────────────────────────────── -->
+<div class="card sf-card" data-sec="sec-sf">
+  <div class="ctitle"><div class="ci" style="background:#ede9fe">💰</div> Seller Financing Result</div>
+  <div class="sf-hero">
+    <div class="shval" id="sf_total_mo">$0/mo</div>
+    <div class="shlbl">Buyer's Total Monthly Cost</div>
+  </div>
+  <div class="sf-row"><span class="l">Note P&I</span><span class="r" id="sf_mo">$0/mo</span></div>
+  <div class="sf-row"><span class="l">Taxes Pass-Through</span><span class="r" id="sf_tax_pt">$0/mo</span></div>
+  <div class="sf-row"><span class="l">Insurance Pass-Through</span><span class="r" id="sf_ins_pt">$0/mo</span></div>
+  <div class="sf-row"><span class="l">Escrow Fee</span><span class="r" id="sf_esc_pt">$0/mo</span></div>
+  <div class="sf-row" style="border-top:1.5px solid #c4b5fd;padding-top:6px;margin-top:2px"><span class="l" style="font-weight:600">Buyer Pays Total</span><span class="r" style="font-weight:800;color:#5b21b6" id="sf_buyer_total">$0/mo</span></div>
+  <div class="sf-row"><span class="l">Sale Price</span><span class="r" id="sf_price">$0</span></div>
+  <div class="sf-row"><span class="l">Down Payment (cash at close)</span><span class="r" id="sf_dp">$0</span></div>
+  <div class="sf-row"><span class="l">Note / Loan Amount</span><span class="r" id="sf_note">$0</span></div>
+  <div class="sf-row" id="sfBalloonRow"><span class="l">Balloon Due (remaining balance)</span><span class="r" id="sf_ball">$0</span></div>
+  <div class="sf-row"><span class="l">Total Payments Collected</span><span class="r" id="sf_pmts">$0</span></div>
+  <div class="sf-row"><span class="l">Total Interest You Earn</span><span class="r" id="sf_int">$0</span></div>
+  <div class="sf-row"><span class="l">Total Collected (down + payments)</span><span class="r" id="sf_coll">$0</span></div>
+  <div class="sf-row" style="border-top:1.5px solid #c4b5fd;padding-top:8px;margin-top:2px">
+    <span class="l" style="font-weight:700;color:#5b21b6">Net Profit (Note Deal)</span>
+    <span class="r" style="font-size:1rem;color:#4c1d95" id="sf_net">$0</span>
+  </div>
+  <div class="sf-row"><span class="l">Annualized Return (note years)</span><span class="r" id="sf_yield">0%</span></div>
+  <div class="sf-vs">
+    <div class="svl">vs. Cash Sale</div>
+    <div id="sfVsText" style="color:#5b21b6;font-weight:600;font-size:.81rem"></div>
+  </div>
+</div>
+
+<!-- Long-Term Financing Result ───────────────────────────────────────── -->
+<div class="card lt-card" data-sec="sec-lt">
+  <div class="ctitle"><div class="ci" style="background:#dbeafe">🏠</div> Long-Term Financing</div>
+  <div style="text-align:center;padding:12px 0 8px">
+    <div style="font-size:1.7rem;font-weight:900;color:#1e40af;font-variant-numeric:tabular-nums" id="lt_piti">$0/mo</div>
+    <div style="font-size:.68rem;color:#2563eb;font-weight:700;text-transform:uppercase;letter-spacing:.06em;margin-top:1px">Monthly P&I + Taxes & Insurance</div>
+  </div>
+  <div class="sb-row"><span class="l">P&I (principal + interest)</span><span class="r" id="lt_mo">$0/mo</span></div>
+  <div class="sb-row"><span class="l">Taxes (monthly)</span><span class="r" id="lt_tax_mo">$0/mo</span></div>
+  <div class="sb-row"><span class="l">Insurance (monthly)</span><span class="r" id="lt_ins_mo">$0/mo</span></div>
+  <div class="sb-row" style="border-top:1.5px solid #bfdbfe;padding-top:6px;margin-top:2px"><span class="l" style="font-weight:600">Total PITI</span><span class="r" style="font-weight:800;color:#1e3a8a" id="lt_piti2">$0/mo</span></div>
+  <div class="sb-row"><span class="l">Loan Amount</span><span class="r" id="lt_loan">$0</span></div>
+  <div class="sb-row"><span class="l">Origination Points</span><span class="r" id="lt_origcost">$0</span></div>
+  <div class="sb-row"><span class="l">Other Closing Costs</span><span class="r" id="lt_closecost">$0</span></div>
+  <div class="sb-row total"><span class="l">Total Refi Costs</span><span class="r" id="lt_reficost">$0</span></div>
+  <div class="sb-row" style="padding-top:8px"><span class="l">Total Interest (life of loan)</span><span class="r" id="lt_totalint">$0</span></div>
+  <div class="sb-row"><span class="l">Total Paid (P&amp;I)</span><span class="r" id="lt_totalpaid">$0</span></div>
+  <div style="background:rgba(30,64,175,.08);border-radius:8px;padding:10px 12px;margin-top:10px;font-size:.79rem">
+    <div style="font-size:.67rem;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:#1e40af;margin-bottom:5px">Cash Remaining in Deal After Refi</div>
+    <div style="font-weight:700;font-size:.88rem" id="lt_cashin">$0</div>
+    <div class="hint" style="margin-top:4px;color:#3b82f6" id="lt_cashinfo">Upfront cash − loan proceeds + refi costs</div>
+  </div>
+</div>
+
+<!-- Seller Finance vs. Debt Service ───────────────────────────────── -->
+<div class="card" data-sec="sec-sf sec-lt" style="background:linear-gradient(135deg,#f0fdf4,#dcfce7);border:1.5px solid #86efac">
+  <div class="ctitle" style="color:#15803d;border-color:#bbf7d0"><div class="ci" style="background:#dcfce7">📊</div> Seller Finance vs. Debt Service</div>
+  <div class="sb-row"><span class="l" style="color:#166534">Seller Finance Income</span><span class="r" style="color:var(--green)" id="sp_sfpmt">$0/mo</span></div>
+  <div class="sb-row"><span class="l" style="color:#166534">Long-Term Debt Payment</span><span class="r" style="color:var(--red)" id="sp_ltpmt">$0/mo</span></div>
+  <div class="sb-row total"><span class="l" style="color:#14532d">Net Monthly Cash Flow</span><span class="r" id="sp_net">$0/mo</span></div>
+  <div class="sb-row"><span class="l" style="color:#166534">Annual Cash Flow</span><span class="r" id="sp_annual">$0/yr</span></div>
+  <div style="background:rgba(5,150,105,.08);border-radius:8px;padding:10px 12px;margin-top:10px;font-size:.79rem">
+    <div style="font-size:.67rem;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:#15803d;margin-bottom:5px">Total Spread Over Note Term</div>
+    <div style="font-weight:700;font-size:.88rem" id="sp_total">$0</div>
+    <div class="hint" style="margin-top:4px;color:#059669" id="sp_info"></div>
+  </div>
+</div>
+
+
+</div><!-- end sidebar -->
+</div><!-- end layout -->
+
+<script>
+// ── State ────────────────────────────────────────────────────────────────────
+let loanType = 'hml';
+let rhId = 0;
+
+// ── Section collapse/expand ─────────────────────────────────────────────────
+function isCollapsed(id) { return document.getElementById(id)?.classList.contains('collapsed'); }
+
+function toggleSection(cardEl) {
+  cardEl.classList.toggle('collapsed');
+  updateSidebarVis();
+  calc();
+}
+
+function updateSidebarVis() {
+  document.querySelectorAll('.sidebar [data-sec]').forEach(el => {
+    const secs = el.dataset.sec.split(' ');
+    const visible = secs.every(s => !isCollapsed(s));
+    el.style.display = visible ? '' : 'none';
+  });
+}
+
+// ── Loan toggle ──────────────────────────────────────────────────────────────
+function setLoan(type, btn) {
+  loanType = type;
+  document.querySelectorAll('#loanTogg .tog').forEach(b => b.classList.remove('on'));
+  btn.classList.add('on');
+  document.getElementById('loanFields').classList.toggle('hidden', type === 'cash');
+  calc();
+}
+
+// ── Rehab line items ─────────────────────────────────────────────────────────
+const DEFAULT_LINES = [
+  ['Kitchen renovation',             10000],
+  ['Bathroom remodel',                3000],
+  ['Flooring (LVP / hardwood)',        6000],
+  ['Interior paint',                  2500],
+  ['Exterior paint / curb appeal',    3000],
+  ['Framing',                             0],
+  ['Bathroom addition',                   0],
+  ['HVAC repair or replace',              0],
+  ['Roof repair or replace',              0],
+  ['Windows & exterior doors',            0],
+  ['Plumbing updates',                    0],
+  ['Electrical updates / panel',          0],
+  ['Tile work',                        3500],
+  ['Permits & inspections',               0],
+  ['Dumpster / haul-away',             1000],
+];
+
+function addRhLine(name='', amt=0) {
+  const id = ++rhId;
+  const div = document.createElement('div');
+  div.className = 'rh-line';
+  div.id = 'rl' + id;
+  div.innerHTML = `
+    <input type="text"   placeholder="Description" value="${escHtml(name)}" oninput="rhTot()">
+    <div class="pfx lsym"><span class="sym-l">$</span>
+      <input type="number" placeholder="Cost" value="${amt||''}" min="0" oninput="rhTot()">
+    </div>
+    <button class="rm-btn" onclick="rmRh(${id})">×</button>`;
+  document.getElementById('rhList').appendChild(div);
+  rhTot();
+}
+function rmRh(id) {
+  const el = document.getElementById('rl' + id);
+  if (el) el.remove();
+  rhTot();
+}
+function rhTot() {
+  // Sum line items (excluding contingency lines)
+  let lineTotal = 0;
+  document.querySelectorAll('.rh-line').forEach(li => {
+    const inputs = li.querySelectorAll('input');
+    const desc = (inputs[0].value || '').toLowerCase();
+    if (!desc.includes('contingency')) {
+      lineTotal += parseFloat(inputs[1].value) || 0;
+    }
+  });
+  // Calculate contingency from the editable %
+  const contPct = v('rhContPct') / 100;
+  const contAmt = Math.round(lineTotal * contPct);
+  document.getElementById('rhContLbl').textContent = fmt(contAmt);
+  document.getElementById('rhTotLbl').textContent = fmt(lineTotal + contAmt);
+  calc();
+}
+function getRehab() {
+  let lineTotal = 0;
+  document.querySelectorAll('.rh-line').forEach(li => {
+    const inputs = li.querySelectorAll('input');
+    const desc = (inputs[0].value || '').toLowerCase();
+    if (!desc.includes('contingency')) {
+      lineTotal += parseFloat(inputs[1].value) || 0;
+    }
+  });
+  const contPct = v('rhContPct') / 100;
+  return lineTotal + Math.round(lineTotal * contPct);
+}
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+}
+
+// ── Helpers ──────────────────────────────────────────────────────────────────
+function v(id) { return parseFloat(document.getElementById(id)?.value) || 0; }
+function fmt(n) {
+  const abs = Math.abs(n);
+  return (n < 0 ? '−' : '') + '$' + abs.toLocaleString('en-US', {maximumFractionDigits: 0});
+}
+function pct(n, d=1) { return (isNaN(n) ? 0 : n).toFixed(d) + '%'; }
+
+// Monthly amortization payment
+function monthlyPmt(principal, annualRatePct, termMonths) {
+  if (!annualRatePct || termMonths === 0) return termMonths ? principal / termMonths : 0;
+  const r = annualRatePct / 100 / 12;
+  return principal * r * Math.pow(1+r, termMonths) / (Math.pow(1+r, termMonths) - 1);
+}
+
+// Remaining balance after n payments
+function remainingBal(principal, annualRatePct, termMonths, paymentsMade) {
+  if (!annualRatePct) return principal - (principal / termMonths) * paymentsMade;
+  const r = annualRatePct / 100 / 12;
+  const pmt = monthlyPmt(principal, annualRatePct, termMonths);
+  return principal * Math.pow(1+r, paymentsMade) - pmt * (Math.pow(1+r, paymentsMade) - 1) / r;
+}
+
+// ── Long-Term Financing toggle ───────────────────────────────────────────────
+function toggleLtCustom() {
+  const sel = document.getElementById('ltBase').value;
+  document.getElementById('ltCustomWrap').style.display = sel === 'custom' ? '' : 'none';
+}
+
+// ── Main Calculation ─────────────────────────────────────────────────────────
+function calc() {
+  const purchase  = v('purchase');
+  const arv       = v('arv');
+  const holdMos   = v('holdMonths') || 1;
+  const rehab     = isCollapsed('sec-rehab') ? 0 : getRehab();
+
+  // ── 1. Acquisition costs ──
+  let acqCost = 0;
+  if (!isCollapsed('sec-acq')) {
+    acqCost = v('acTitle') + v('acEscrow') + v('acRecord') +
+              v('acPermit') + v('acMisc');
+  }
+
+  // ── 2. Financing costs ──
+  let finCost = 0, loanAmt = 0, origFee = 0;
+  if (!isCollapsed('sec-fin') && loanType !== 'cash') {
+    const ltcPct  = v('ltc') / 100;
+    loanAmt = (purchase + rehab) * ltcPct;
+    origFee = loanAmt * (v('loanPoints') / 100);
+    const interest= loanAmt * (v('loanRate') / 100 / 12) * holdMos;
+    finCost = origFee + interest;
+  }
+
+  // ── 3. Carry costs ──
+  let taxMo = 0, insMo = 0, carryMo = 0, carryCost = 0;
+  if (!isCollapsed('sec-carry')) {
+    taxMo   = v('cTax') / 12;
+    insMo   = v('cIns');
+    carryMo = taxMo + insMo + v('cElec') + v('cGas') + v('cWater') +
+              v('cLawn') + v('cSec') + v('cHoa') +
+              v('cMgmt') + v('cOther');
+    carryCost = carryMo * holdMos;
+  }
+
+  // ── 4. Disposition costs ──
+  let dispCost = 0, dispFixed = 0, dispCommPct = 0;
+  if (!isCollapsed('sec-disp')) {
+    const listComm = arv * (v('dListComm') / 100);
+    const buyComm  = arv * (v('dBuyComm') / 100);
+    const concessAmt = arv * (v('dConcessPct') / 100);
+    const repairsAmt = arv * (v('dRepairsPct') / 100);
+    dispFixed = v('dTitle') + v('dStaging') + v('dPhoto') +
+                concessAmt + repairsAmt + v('dWarranty') + v('dClean') +
+                v('dMisc');
+    dispCost = listComm + buyComm + dispFixed;
+    dispCommPct = (v('dListComm') + v('dBuyComm')) / 100;
+  }
+
+  // ── 5. Totals ──
+  const totalCost = purchase + acqCost + finCost + rehab + carryCost + dispCost;
+  const profit    = arv - totalCost;
+  const roi       = totalCost ? profit / totalCost * 100 : 0;
+  const aroi      = holdMos  ? roi * 12 / holdMos : 0;
+  const margin    = arv     ? profit / arv * 100 : 0;
+
+  // Break-even price: price P where P - commissions%(P) - dispFixed - costExclDisp = 0
+  const costExclDisp = purchase + acqCost + finCost + rehab + carryCost;
+  const breakeven = dispCommPct < 1 ? (costExclDisp + dispFixed) / (1 - dispCommPct) : costExclDisp;
+
+  // 70% rule MAO
+  const mao = arv * 0.7 - rehab;
+
+  // ── Update sidebar: Cost Breakdown ──
+  document.getElementById('s_purch').textContent = fmt(purchase);
+  document.getElementById('s_acq').textContent   = fmt(acqCost);
+  document.getElementById('s_fin').textContent   = fmt(finCost);
+  document.getElementById('s_reh').textContent   = fmt(rehab);
+  document.getElementById('s_car').textContent   = fmt(carryCost);
+  document.getElementById('s_dis').textContent   = fmt(dispCost);
+  document.getElementById('s_tot').textContent   = fmt(totalCost);
+  document.getElementById('s_arv').textContent   = fmt(arv);
+
+  // ── Carry labels ──
+  document.getElementById('cMonthLbl').textContent = fmt(carryMo) + ' / mo';
+  document.getElementById('cHoldLbl').textContent  = holdMos;
+  document.getElementById('cTotLbl').textContent   = fmt(carryCost) + ' total';
+
+  // ── Rehab tot ──
+  document.getElementById('rhTotLbl').textContent  = fmt(rehab);
+
+  // ── Profit box ──
+  const pb = document.getElementById('profitBox');
+  pb.className = 'profit-box ' + (profit > 0 ? 'pos' : profit === 0 ? 'brk' : 'neg');
+  const pv = document.getElementById('s_profit');
+  pv.textContent = fmt(profit);
+  pv.className = 'pbox-val ' + (profit > 0 ? 'pos' : profit === 0 ? 'brk' : 'neg');
+  document.getElementById('s_roi').textContent    = 'ROI: ' + pct(roi);
+  document.getElementById('s_aroi').textContent   = 'Ann. ROI: ' + pct(aroi);
+  document.getElementById('s_margin').textContent = 'Margin: ' + pct(margin);
+  updateMobileBar(profit);
+
+  // ── Deal Score ──
+  const sb = document.getElementById('scoreBox');
+  let sc, st;
+  if (margin >= 20)      { sc = 'excellent'; st = 'Excellent Deal — strong margin'; }
+  else if (margin >= 15) { sc = 'good';      st = 'Good Deal — solid margin'; }
+  else if (margin >= 10) { sc = 'ok';        st = 'OK Deal — watch your costs'; }
+  else if (margin >= 5)  { sc = 'thin';      st = 'Thin — one surprise kills profit'; }
+  else                   { sc = 'bad';       st = profit >= 0 ? 'No margin — very risky' : 'Losing deal — don\'t close'; }
+  sb.className = 'score-box ' + sc;
+  document.getElementById('scoreText').textContent = st;
+
+  document.getElementById('s_mao').textContent    = 'MAO = ' + fmt(mao) + (purchase > mao ? '  ⚠ OVER' : '  ✓ OK');
+  document.getElementById('s_beven').textContent  = fmt(breakeven);
+
+  // ── Seller Financing ────────────────────────────────────────────────────────
+  let sfBuyerTotal = 0, sfBallYrs = 0, sfTermYrs = 30, sfActiveYrs = 30, sfNetProfit = 0;
+  if (!isCollapsed('sec-sf')) {
+    const sfSalePrice = v('sfPrice') || arv;
+    const sfDownAmt   = v('sfDown');
+    const sfNoteAmt   = sfSalePrice - sfDownAmt;
+    const sfRate      = v('sfRate');
+    sfTermYrs   = v('sfTerm') || 30;
+    const sfTermMos   = sfTermYrs * 12;
+    sfBallYrs   = v('sfBalloon');
+    const sfBallMos   = sfBallYrs > 0 ? sfBallYrs * 12 : sfTermMos;
+    const sfPmt       = monthlyPmt(sfNoteAmt, sfRate, sfTermMos);
+
+    let sfTotalPmts, sfTotalInterest, sfBalloonAmt;
+    if (sfBallYrs > 0 && sfBallYrs < sfTermYrs) {
+      sfBalloonAmt  = remainingBal(sfNoteAmt, sfRate, sfTermMos, sfBallMos);
+      sfTotalPmts   = sfPmt * sfBallMos + sfBalloonAmt;
+      sfTotalInterest = sfTotalPmts - sfNoteAmt;
+      sfActiveYrs   = sfBallYrs;
+    } else {
+      sfBalloonAmt  = 0;
+      sfTotalPmts   = sfPmt * sfTermMos;
+      sfTotalInterest = sfTotalPmts - sfNoteAmt;
+      sfActiveYrs   = sfTermYrs;
+    }
+    const sfTotalColl = sfDownAmt + sfTotalPmts;
+
+    // SF cost basis
+    const sfCarry = document.getElementById('sfCarry').checked ? carryCost : 0;
+    const sfTitle = document.getElementById('sfTitle').checked ? v('dTitle') : 0;
+    const sfAgentFee = v('sfAgent');
+    const sfInvested  = purchase + acqCost + finCost + rehab + sfCarry + sfTitle + sfAgentFee;
+    sfNetProfit = sfTotalColl - sfInvested;
+    const sfYield     = sfInvested && sfActiveYrs ? (sfNetProfit / sfInvested / sfActiveYrs * 100) : 0;
+
+    // Seller financing pass-through costs
+    const sfTaxPT = taxMo;
+    const sfInsPT = insMo;
+    const sfEscPT = v('sfEscPT');
+    const sfPassThrough = sfTaxPT + sfInsPT + sfEscPT;
+    sfBuyerTotal  = sfPmt + sfPassThrough;
+
+    document.getElementById('sf_total_mo').textContent = fmt(sfBuyerTotal) + '/mo';
+    document.getElementById('sf_mo').textContent    = fmt(sfPmt) + '/mo';
+    document.getElementById('sf_tax_pt').textContent = fmt(sfTaxPT) + '/mo';
+    document.getElementById('sf_ins_pt').textContent = fmt(sfInsPT) + '/mo';
+    document.getElementById('sf_esc_pt').textContent = fmt(sfEscPT) + '/mo';
+    document.getElementById('sf_buyer_total').textContent = fmt(sfBuyerTotal) + '/mo';
+    document.getElementById('sf_price').textContent = fmt(sfSalePrice);
+    document.getElementById('sf_dp').textContent    = fmt(sfDownAmt);
+    document.getElementById('sf_note').textContent  = fmt(sfNoteAmt);
+    document.getElementById('sf_pmts').textContent  = fmt(sfTotalPmts);
+    document.getElementById('sf_int').textContent   = fmt(sfTotalInterest);
+    document.getElementById('sf_coll').textContent  = fmt(sfTotalColl);
+    document.getElementById('sf_net').textContent   = fmt(sfNetProfit);
+    document.getElementById('sf_yield').textContent = pct(sfYield) + ' ann.';
+
+    const ballRow = document.getElementById('sfBalloonRow');
+    if (sfBallYrs > 0 && sfBallYrs < sfTermYrs) {
+      ballRow.style.display = '';
+      document.getElementById('sf_ball').textContent = fmt(sfBalloonAmt) + ' (yr ' + sfBallYrs + ')';
+    } else {
+      ballRow.style.display = 'none';
+    }
+
+    // vs cash sale comparison
+    const extra = sfNetProfit - profit;
+    const vsEl  = document.getElementById('sfVsText');
+    if (extra >= 0) {
+      vsEl.innerHTML = `Seller financing earns <strong>${fmt(extra)}</strong> more total than a cash sale — over ${sfActiveYrs} yrs.`;
+      vsEl.style.color = '#059669';
+    } else {
+      vsEl.innerHTML = `Cash sale nets <strong>${fmt(Math.abs(extra))}</strong> more than seller financing total return.`;
+      vsEl.style.color = '#7c3aed';
+    }
+  }
+
+  // ── Upfront / Out-of-Pocket ──────────────────────────────────────────────
+  const cashEquity   = purchase + rehab - loanAmt;
+  const totalUpfront = cashEquity + origFee + acqCost;
+
+  document.getElementById('s_up_purch').textContent  = fmt(purchase);
+  document.getElementById('s_up_rehab').textContent  = fmt(rehab);
+  document.getElementById('s_up_loan').textContent   = fmt(loanAmt);
+  document.getElementById('s_up_loanrow').style.display = loanAmt ? '' : 'none';
+  document.getElementById('s_up_equity').textContent = fmt(cashEquity);
+  document.getElementById('s_up_pts').textContent    = fmt(origFee);
+  document.getElementById('s_up_ptsrow').style.display = origFee ? '' : 'none';
+  document.getElementById('s_up_acq').textContent    = fmt(acqCost);
+  document.getElementById('s_up_total').textContent  = fmt(totalUpfront);
+
+  // ── Long-Term Financing ──────────────────────────────────────────────────
+  let ltPiti = 0;
+  if (!isCollapsed('sec-lt')) {
+    const ltBaseSel = document.getElementById('ltBase').value;
+    let ltBaseAmt;
+    if (ltBaseSel === 'arv') ltBaseAmt = arv;
+    else if (ltBaseSel === 'purchase') ltBaseAmt = purchase;
+    else ltBaseAmt = v('ltCustom') || arv;
+
+    const ltLtvPct   = v('ltLtv') / 100;
+    const ltLoanAmt  = ltBaseAmt * ltLtvPct;
+    const ltRatePct  = v('ltRate');
+    const ltTermYrs  = v('ltTerm') || 30;
+    const ltTermMos  = ltTermYrs * 12;
+    const ltOrigCost = ltLoanAmt * (v('ltPoints') / 100);
+    const ltCloseCost= v('ltClosing');
+    const ltRefiCost = ltOrigCost + ltCloseCost;
+    const ltMonthly  = monthlyPmt(ltLoanAmt, ltRatePct, ltTermMos);
+    const ltTotalPaid= ltMonthly * ltTermMos;
+    const ltTotalInt = ltTotalPaid - ltLoanAmt;
+
+    // Cash remaining = total invested (excl selling costs) − refi loan + refi costs
+    const ltCashIn = costExclDisp - ltLoanAmt + ltRefiCost;
+
+    ltPiti = ltMonthly + taxMo + insMo;
+    document.getElementById('lt_piti').textContent       = fmt(ltPiti) + '/mo';
+    document.getElementById('lt_mo').textContent         = fmt(ltMonthly) + '/mo';
+    document.getElementById('lt_tax_mo').textContent     = fmt(taxMo) + '/mo';
+    document.getElementById('lt_ins_mo').textContent     = fmt(insMo) + '/mo';
+    document.getElementById('lt_piti2').textContent      = fmt(ltPiti) + '/mo';
+    document.getElementById('lt_loan').textContent      = fmt(ltLoanAmt);
+    document.getElementById('lt_origcost').textContent  = fmt(ltOrigCost);
+    document.getElementById('lt_closecost').textContent = fmt(ltCloseCost);
+    document.getElementById('lt_reficost').textContent  = fmt(ltRefiCost);
+    document.getElementById('lt_totalint').textContent  = fmt(ltTotalInt);
+    document.getElementById('lt_totalpaid').textContent = fmt(ltTotalPaid);
+
+    const ltCashEl = document.getElementById('lt_cashin');
+    const ltInfoEl = document.getElementById('lt_cashinfo');
+    if (ltCashIn <= 0) {
+      ltCashEl.textContent = fmt(Math.abs(ltCashIn)) + ' cash out';
+      ltCashEl.style.color = '#059669';
+      ltInfoEl.textContent = 'Refi covers all costs — you pull cash out of the deal';
+    } else {
+      ltCashEl.textContent = fmt(ltCashIn) + ' still in';
+      ltCashEl.style.color = '#dc2626';
+      ltInfoEl.textContent = 'Cash still tied up in the property after refinancing';
+    }
+
+    // ── Seller Finance vs. Debt Service Spread ──────────────────────────────
+    if (!isCollapsed('sec-sf')) {
+      const spreadMo  = sfBuyerTotal - ltPiti;
+      const spreadAnn = spreadMo * 12;
+      const spreadYrs = sfBallYrs > 0 && sfBallYrs < sfTermYrs ? sfBallYrs : sfTermYrs;
+      const spreadTotal = spreadMo * spreadYrs * 12;
+
+      document.getElementById('sp_sfpmt').textContent  = fmt(sfBuyerTotal) + '/mo';
+      document.getElementById('sp_ltpmt').textContent  = fmt(ltPiti) + '/mo';
+
+      const spNetEl = document.getElementById('sp_net');
+      spNetEl.textContent = fmt(spreadMo) + '/mo';
+      spNetEl.style.color = spreadMo >= 0 ? '#059669' : '#dc2626';
+
+      const spAnnEl = document.getElementById('sp_annual');
+      spAnnEl.textContent = fmt(spreadAnn) + '/yr';
+      spAnnEl.style.color = spreadAnn >= 0 ? '#059669' : '#dc2626';
+
+      const spTotEl = document.getElementById('sp_total');
+      spTotEl.textContent = fmt(spreadTotal);
+      spTotEl.style.color = spreadTotal >= 0 ? '#059669' : '#dc2626';
+      document.getElementById('sp_info').textContent = 'Over ' + spreadYrs + ' yr' + (spreadYrs !== 1 ? 's' : '') + ' (until balloon or note maturity)';
+    }
+
+  }
+}
+
+// ── Download ─────────────────────────────────────────────────────────────────
+function syncFormState() {
+  // Sync input/select values to HTML attributes so outerHTML captures them
+  document.querySelectorAll('input[type=text], input[type=number]').forEach(el => {
+    el.setAttribute('value', el.value);
+  });
+  document.querySelectorAll('input[type=checkbox]').forEach(el => {
+    if (el.checked) el.setAttribute('checked', '');
+    else el.removeAttribute('checked');
+  });
+  document.querySelectorAll('select').forEach(sel => {
+    sel.querySelectorAll('option').forEach(opt => {
+      if (opt.selected) opt.setAttribute('selected', '');
+      else opt.removeAttribute('selected');
+    });
+  });
+  // Sync toggle button states
+  document.querySelectorAll('.tog').forEach(btn => {
+    btn.setAttribute('class', btn.className);
+  });
+  // Sync hidden/shown divs
+  document.getElementById('loanFields').setAttribute('class', document.getElementById('loanFields').className);
+  const ltcw = document.getElementById('ltCustomWrap');
+  ltcw.setAttribute('style', ltcw.style.cssText);
+  // Sync collapsed section states
+  document.querySelectorAll('.card[id^="sec-"]').forEach(card => {
+    card.setAttribute('class', card.className);
+  });
+}
+
+function exportPDF() {
+  const dealName = document.getElementById('dealName').value.trim() || 'REI Deal Analyzer';
+  document.getElementById('printTitle').textContent = dealName;
+  document.getElementById('printDate').textContent = 'Generated ' + new Date().toLocaleDateString('en-US', { year:'numeric', month:'long', day:'numeric' });
+
+  // Build deal summary for print (key inputs at a glance)
+  const purchase = v('purchase');
+  const arv = v('arv');
+  const hold = v('holdMonths');
+  const propType = document.getElementById('propType').value;
+  const rehab = getRehab();
+  const items = [
+    ['Purchase Price', fmt(purchase)],
+    ['ARV (Sale Price)', fmt(arv)],
+    ['Rehab Budget', fmt(rehab)],
+    ['Holding Period', hold + ' mo'],
+    ['Property Type', propType],
+    ['Financing', loanType === 'cash' ? 'All Cash' : loanType === 'hml' ? 'Hard Money' : loanType === 'private' ? 'Private Money' : 'Conventional'],
+  ];
+  const ps = document.getElementById('printSummary');
+  ps.innerHTML = '<div class="ps-grid">' +
+    items.map(function(r) { return '<div class="ps-item"><span class="ps-label">' + r[0] + '</span><span class="ps-val">' + r[1] + '</span></div>'; }).join('') +
+    '</div>';
+
+  window.print();
+}
+
+function downloadApp() {
+  syncFormState();
+  // Capture the loan type so init restores it
+  const initScript = `<script>loanType='${loanType}';calc();updateSidebarVis();<\/script>`;
+  const raw = document.documentElement.outerHTML;
+  const idx = raw.lastIndexOf('<\/body>');
+  const html = '<!DOCTYPE html>\n' + raw.slice(0, idx) + initScript + raw.slice(idx);
+  const blob = new Blob([html], {type:'text/html'});
+  const dealName = document.getElementById('dealName').value.trim();
+  const filename = dealName
+    ? dealName.replace(/[^a-zA-Z0-9 _-]/g, '').replace(/\s+/g, '-').substring(0, 60) + '.html'
+    : 'rei-deal-analyzer.html';
+  const a = Object.assign(document.createElement('a'), {
+    href: URL.createObjectURL(blob), download: filename
+  });
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+
+// ── Mobile floating bar ──────────────────────────────────────────────────────
+function scrollToResults() {
+  var sidebar = document.querySelector('.sidebar');
+  if (sidebar) sidebar.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+function updateMobileBar(profit) {
+  var valEl = document.getElementById('mrb-val');
+  if (!valEl) return;
+  valEl.textContent = fmt(profit);
+  valEl.className = 'mrb-value' + (profit < 0 ? ' neg' : '');
+}
+(function() {
+  var bar = document.getElementById('mobileBar');
+  if (!bar) return;
+  var ticking = false;
+  function checkBar() {
+    if (window.innerWidth > 920) { bar.classList.add('hidden'); return; }
+    var sidebar = document.querySelector('.sidebar');
+    if (!sidebar) return;
+    var rect = sidebar.getBoundingClientRect();
+    if (rect.top < window.innerHeight && rect.bottom > 0) {
+      bar.classList.add('hidden');
+    } else {
+      bar.classList.remove('hidden');
+    }
+    ticking = false;
+  }
+  window.addEventListener('scroll', function() {
+    if (!ticking) { requestAnimationFrame(checkBar); ticking = true; }
+  }, { passive: true });
+  window.addEventListener('resize', checkBar);
+  setTimeout(checkBar, 100);
+})();
+
+// ── Init ─────────────────────────────────────────────────────────────────────
+// Only add default rehab lines if none exist (fresh template vs. saved file)
+if (!document.querySelectorAll('.rh-line').length) {
+  DEFAULT_LINES.forEach(([n, a]) => addRhLine(n, a));
+} else {
+  // Saved file: find highest existing ID so new lines don't collide
+  document.querySelectorAll('.rh-line').forEach(el => {
+    const id = parseInt(el.id.replace('rl', '')) || 0;
+    if (id > rhId) rhId = id;
+  });
+}
+calc();
+updateSidebarVis();
+</script>
+<div class="mobile-results-bar hidden" id="mobileBar">
+  <div class="mrb-profit">
+    <span class="mrb-label">Net Profit</span>
+    <span class="mrb-value" id="mrb-val">$0</span>
+  </div>
+  <button class="mrb-btn" onclick="scrollToResults()">View Results ↓</button>
+</div>
+</body>
+</html>
