@@ -665,6 +665,21 @@ html { scroll-behavior: smooth; }
       Taxes &amp; insurance are pulled from the Carry / Hold Costs section above.
     </div>
   </div>
+  <div style="margin-top:14px;border-top:1px solid #ddd6fe;padding-top:14px">
+    <div style="font-size:.72rem;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:#5b21b6;margin-bottom:10px">Depreciation (for profit breakdown)</div>
+    <div class="g2">
+      <div class="fg">
+        <label>Land Value %</label>
+        <div class="pfx rsym"><input type="number" id="sfLand" value="20" min="0" max="100" oninput="calc()"><span class="sym-r">%</span></div>
+        <div class="hint">Portion that is land (not depreciable)</div>
+      </div>
+      <div class="fg">
+        <label>Marginal Tax Rate</label>
+        <div class="pfx rsym"><input type="number" id="sfTaxRate" value="32" min="0" max="50" oninput="calc()"><span class="sym-r">%</span></div>
+        <div class="hint">Combined federal + state marginal rate</div>
+      </div>
+    </div>
+  </div>
   <div class="mt">
     <label class="chk-row">
       <input type="checkbox" id="sfCarry" checked onchange="calc()">
@@ -770,6 +785,31 @@ html { scroll-behavior: smooth; }
     <div class="score-dot"></div>
     <span class="score-text" id="scoreText">—</span>
   </div>
+  <div style="margin-top:12px;padding:12px 14px;background:#f0fdf4;border:1.5px solid #86efac;border-radius:10px">
+    <div style="font-size:.68rem;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:#065f46;margin-bottom:8px">Profit Breakdown</div>
+    <div class="sb-row"><span class="l" style="font-weight:700">Sale Price (ARV)</span><span class="r" style="font-weight:700" id="cs_arv">$0</span></div>
+    <div class="sb-row"><span class="l">Purchase Price</span><span class="r" id="cs_purchase">$0</span></div>
+    <div class="sb-row"><span class="l">Rehab Budget</span><span class="r" id="cs_rehab">$0</span></div>
+    <div class="sb-row"><span class="l">Acquisition Closing Costs</span><span class="r" id="cs_acq">$0</span></div>
+    <div class="sb-row"><span class="l">Financing Costs (pts + interest)</span><span class="r" id="cs_fin">$0</span></div>
+    <div class="sb-row"><span class="l">Carry / Hold Costs</span><span class="r" id="cs_carry">$0</span></div>
+    <div class="sb-row" style="border-top:1.5px solid #86efac;padding-top:6px;margin-top:2px">
+      <span class="l" style="font-weight:700">Disposition / Selling Costs</span>
+      <span class="r" style="font-weight:700" id="cs_disp">$0</span>
+    </div>
+    <div class="sb-row" style="padding-left:14px;font-size:.78rem;color:#475569"><span class="l">Agent Commissions</span><span class="r" id="cs_comm">$0</span></div>
+    <div class="sb-row" style="padding-left:14px;font-size:.78rem;color:#475569"><span class="l">Seller Concessions</span><span class="r" id="cs_concess">$0</span></div>
+    <div class="sb-row" style="padding-left:14px;font-size:.78rem;color:#475569"><span class="l">Seller Repairs</span><span class="r" id="cs_repairs">$0</span></div>
+    <div class="sb-row" style="padding-left:14px;font-size:.78rem;color:#475569"><span class="l">Title / Escrow / Other</span><span class="r" id="cs_dispother">$0</span></div>
+    <div class="sb-row" style="border-top:1.5px solid #86efac;padding-top:6px;margin-top:4px">
+      <span class="l" style="font-weight:800;color:#065f46">Total All-In Cost</span>
+      <span class="r" style="font-weight:800;color:#065f46" id="cs_totalcost">$0</span>
+    </div>
+    <div class="sb-row" style="margin-top:4px">
+      <span class="l" style="font-weight:800;color:#059669">Net Profit</span>
+      <span class="r" style="font-weight:800;font-size:1rem;color:#059669" id="cs_net">$0</span>
+    </div>
+  </div>
   <div class="rule-box amber" style="margin-top:12px">
     <div class="rl">70% Rule — Max Allowable Offer</div>
     <div class="rv" id="s_mao">MAO = $0</div>
@@ -806,6 +846,25 @@ html { scroll-behavior: smooth; }
     <span class="r" style="font-size:1rem;color:#4c1d95" id="sf_net">$0</span>
   </div>
   <div class="sf-row"><span class="l">Annualized Return (note years)</span><span class="r" id="sf_yield">0%</span></div>
+  <div style="margin-top:10px;padding:12px 14px;background:#f5f3ff;border:1.5px solid #c4b5fd;border-radius:10px">
+    <div style="font-size:.68rem;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:#5b21b6;margin-bottom:8px">Net Profit Breakdown</div>
+    <div class="sf-row"><span class="l">📊 Equity (sale spread)</span><span class="r" id="sf_bp_equity">$0</span></div>
+    <div class="sf-row" style="font-size:.72rem;color:#64748b;padding:0 0 2px 22px"><span class="l">Sale price minus total invested</span></div>
+    <div class="sf-row"><span class="l">💵 Interest Income (cash)</span><span class="r" id="sf_bp_interest">$0</span></div>
+    <div class="sf-row" style="font-size:.72rem;color:#64748b;padding:0 0 2px 22px"><span class="l">Earned from carrying the note</span></div>
+    <div class="sf-row"><span class="l">🏦 Depreciation Savings (cash)</span><span class="r" id="sf_bp_depr">$0</span></div>
+    <div class="sf-row" style="font-size:.72rem;color:#64748b;padding:0 0 2px 22px"><span class="l">Tax savings over note term</span></div>
+    <div class="sf-row" style="border-top:1.5px solid #c4b5fd;padding-top:6px;margin-top:4px">
+      <span class="l" style="font-weight:700">💰 Total Cash to You</span>
+      <span class="r" style="font-weight:800;color:#059669" id="sf_bp_cash">$0</span>
+    </div>
+    <div class="sf-row" style="font-size:.72rem;color:#64748b;padding:0 0 0 22px"><span class="l">Interest + Depreciation savings</span></div>
+    <div class="sf-row" style="margin-top:4px">
+      <span class="l" style="font-weight:700">🏠 Total Equity</span>
+      <span class="r" style="font-weight:800;color:#5b21b6" id="sf_bp_equitytot">$0</span>
+    </div>
+    <div class="sf-row" style="font-size:.72rem;color:#64748b;padding:0 0 0 22px"><span class="l">Property appreciation / sale spread</span></div>
+  </div>
   <div class="sf-vs">
     <div class="svl">vs. Cash Sale</div>
     <div id="sfVsText" style="color:#5b21b6;font-weight:600;font-size:.81rem"></div>
@@ -1091,6 +1150,25 @@ function calc() {
   document.getElementById('s_mao').textContent    = 'MAO = ' + fmt(mao) + (purchase > mao ? '  ⚠ OVER' : '  ✓ OK');
   document.getElementById('s_beven').textContent  = fmt(breakeven);
 
+  // ── Cash Sale Detail Breakdown ──
+  const concessAmt = arv * (v('dConcessPct') / 100);
+  const repairsAmt = arv * (v('dRepairsPct') / 100);
+  const commAmt    = arv * dispCommPct;
+  const dispOther  = dispCost - commAmt - concessAmt - repairsAmt;
+  document.getElementById('cs_arv').textContent       = fmt(arv);
+  document.getElementById('cs_purchase').textContent  = '-' + fmt(purchase);
+  document.getElementById('cs_rehab').textContent     = '-' + fmt(rehab);
+  document.getElementById('cs_acq').textContent       = '-' + fmt(acqCost);
+  document.getElementById('cs_fin').textContent       = '-' + fmt(finCost);
+  document.getElementById('cs_carry').textContent     = '-' + fmt(carryCost);
+  document.getElementById('cs_disp').textContent      = '-' + fmt(dispCost);
+  document.getElementById('cs_comm').textContent      = '-' + fmt(commAmt);
+  document.getElementById('cs_concess').textContent   = '-' + fmt(concessAmt);
+  document.getElementById('cs_repairs').textContent   = '-' + fmt(repairsAmt);
+  document.getElementById('cs_dispother').textContent = '-' + fmt(dispOther);
+  document.getElementById('cs_totalcost').textContent = fmt(totalCost);
+  document.getElementById('cs_net').textContent       = fmt(profit);
+
   // ── Seller Financing ────────────────────────────────────────────────────────
   let sfBuyerTotal = 0, sfBallYrs = 0, sfTermYrs = 30, sfActiveYrs = 30, sfNetProfit = 0;
   if (!isCollapsed('sec-sf')) {
@@ -1147,6 +1225,26 @@ function calc() {
     document.getElementById('sf_coll').textContent  = fmt(sfTotalColl);
     document.getElementById('sf_net').textContent   = fmt(sfNetProfit);
     document.getElementById('sf_yield').textContent = pct(sfYield) + ' ann.';
+
+    // ── SF Profit Breakdown: Equity vs Cash vs Depreciation ──
+    const sfEquity       = sfSalePrice - sfInvested;  // sale spread
+    const sfCashInterest = sfTotalInterest;             // interest earned from note
+
+    // Depreciation: straight-line 27.5 yrs over note term
+    const sfLandPct     = v('sfLand') / 100;
+    const sfBasis       = purchase + rehab;
+    const sfBldgVal     = sfBasis * (1 - sfLandPct);
+    const sfDeprAnn     = sfBldgVal / 27.5;
+    const sfDeprTaxRate = v('sfTaxRate') / 100;
+    const sfDeprTotal   = sfDeprAnn * sfDeprTaxRate * sfActiveYrs;
+
+    const sfTotalCash   = sfCashInterest + sfDeprTotal;
+
+    document.getElementById('sf_bp_equity').textContent    = fmt(sfEquity);
+    document.getElementById('sf_bp_interest').textContent  = fmt(sfCashInterest);
+    document.getElementById('sf_bp_depr').textContent      = fmt(sfDeprTotal);
+    document.getElementById('sf_bp_cash').textContent      = fmt(sfTotalCash);
+    document.getElementById('sf_bp_equitytot').textContent = fmt(sfEquity);
 
     const ballRow = document.getElementById('sfBalloonRow');
     if (sfBallYrs > 0 && sfBallYrs < sfTermYrs) {
